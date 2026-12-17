@@ -212,8 +212,8 @@ void calc_tree_dump_graph(calc_node_t* root, const funcs_array_t* funcs)
     int random_add = rand() % RAND_MAX;
 
     strftime(time_str, MAX_FILENAME_LEN, "%Y-%m-%d_%H-%M-%S.dot", t);
-    snprintf(graph_name, MAX_FILENAME_LEN, "%s_%d.dot", time_str, random_add);
-    snprintf(image_name, MAX_FILENAME_LEN, "%s_%d.png", time_str, random_add);
+    snprintf(graph_name, MAX_FILENAME_LEN, "logs/%s_%d.dot", time_str, random_add);
+    snprintf(image_name, MAX_FILENAME_LEN, "logs/%s_%d.png", time_str, random_add);
 
     FILE* fp = fopen(graph_name, "w");
     if (fp == NULL) {

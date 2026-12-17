@@ -2,9 +2,9 @@ G    ::= {FUNC_DECL}*$
 ASS  ::= VAR[=]EXPR
 EXPR ::= TERM{[+-]TERM}*
 TERM ::= P{[*/]P}*
-P    ::= (EXPR)|NUM|VAR
+P    ::= (EXPR)|NUM|VAR|FUNC_CALL
 IF   ::= 'if'(EXPR) OP | BLOCK
-OP   ::= IF|(VAR_DECL|ASS|RET|IN|OUT';')
+OP   ::= IF|(VAR_DECL|ASS|RET|IN|OUT|FUNC_CALL';')
 BLOCK ::= '{'{OP}+'}'
 NUM  ::= ['+''-']NUMBER
 VAR  ::= NAME

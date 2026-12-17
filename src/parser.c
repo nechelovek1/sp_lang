@@ -242,13 +242,13 @@ calc_node_t* get_g(const token_t* tokens, funcs_array_t* funcs_arr)
     return NULL;
 }
 
-calc_node_t* get_expression(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_expression(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
     assert(vars_arr);
 
-    calc_node_t* val1 = get_term(tokens_ptr, vars_arr);
+    calc_node_t* val1 = get_term(tokens_ptr, funcs_arr, vars_arr);
     if (val1 == NULL) {
         return NULL;
     }    
@@ -259,7 +259,7 @@ calc_node_t* get_expression(const token_t** tokens_ptr, vars_array_t* vars_arr)
         PARSER_LOG("Expr: Found operator <%s>\n", _OP_NAME(op));
         (*tokens_ptr)++;
 
-        calc_node_t* val2 = get_term(tokens_ptr, vars_arr);
+        calc_node_t* val2 = get_term(tokens_ptr, funcs_arr, vars_arr);
         if (val2 == NULL) {
             calc_node_free(val1);
             return NULL;
@@ -275,9 +275,9 @@ calc_node_t* get_expression(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return val1;
 }
 
-calc_node_t* get_term(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_term(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
-    calc_node_t* val1 = get_p(tokens_ptr, vars_arr);
+    calc_node_t* val1 = get_p(tokens_ptr, funcs_arr, vars_arr);
     if (val1 == NULL) {
         return NULL;
     }    
@@ -288,7 +288,7 @@ calc_node_t* get_term(const token_t** tokens_ptr, vars_array_t* vars_arr)
         PARSER_LOG("Term: Found operator <%s>\n", _OP_NAME(op));
         (*tokens_ptr)++;
 
-        calc_node_t* val2 = get_p(tokens_ptr, vars_arr);
+        calc_node_t* val2 = get_p(tokens_ptr, funcs_arr, vars_arr);
         if (val2 == NULL) {
             calc_node_free(val1);
             return NULL;
@@ -304,7 +304,7 @@ calc_node_t* get_term(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return val1;   
 }
 
-calc_node_t* get_p(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_p(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -314,7 +314,7 @@ calc_node_t* get_p(const token_t** tokens_ptr, vars_array_t* vars_arr)
     if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_OBR)) {
         PARSER_LOG("P: Found operator <%s>\n", _OP_NAME(TOKEN_OP_OBR));
         (*tokens_ptr)++;
-        val = get_expression(tokens_ptr, vars_arr);
+        val = get_expression(tokens_ptr, funcs_arr, vars_arr);
 
         if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_CBR)) {
             PARSER_LOG("P: Found operator <%s>\n", _OP_NAME(TOKEN_OP_CBR));
@@ -325,7 +325,9 @@ calc_node_t* get_p(const token_t** tokens_ptr, vars_array_t* vars_arr)
         }
     } else if (_IS_TOKEN_NUM(*tokens_ptr) || _IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_ADD) || _IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_SUB)) {
         val = get_number(tokens_ptr);
-    } else if (_IS_TOKEN_NAME(*tokens_ptr)) {
+    } else if (_IS_TOKEN_NAME(*tokens_ptr) && _IS_TOKEN_OP_VAL(*tokens_ptr + 1, TOKEN_OP_OBR)) {
+        val = get_func_call(tokens_ptr, funcs_arr, vars_arr);
+    } else {
         val = get_variable(tokens_ptr, vars_arr);
     }
 
@@ -384,7 +386,7 @@ calc_node_t* get_variable(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return _VAR(var_idx);
 }
 
-calc_node_t* get_assignment(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_assignment(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -403,7 +405,7 @@ calc_node_t* get_assignment(const token_t** tokens_ptr, vars_array_t* vars_arr)
         (*tokens_ptr)++;
     }
 
-    calc_node_t* val2 = get_expression(tokens_ptr, vars_arr);
+    calc_node_t* val2 = get_expression(tokens_ptr, funcs_arr, vars_arr);
     if (val2 == NULL) {
         calc_node_free(val1);
         return NULL;
@@ -412,7 +414,7 @@ calc_node_t* get_assignment(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return _OP(val1, val2, OP_ASSIGN);
 }
 
-calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_if(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -433,7 +435,7 @@ calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr)
     PARSER_LOG("IF: Found operator <%s>\n", _OP_NAME(TOKEN_OP_OBR));
     (*tokens_ptr)++;
 
-    expr = get_expression(tokens_ptr, vars_arr);
+    expr = get_expression(tokens_ptr, funcs_arr, vars_arr);
     if (expr == NULL) {
         return NULL;
     }
@@ -447,7 +449,7 @@ calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr)
     (*tokens_ptr)++;
 
     if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_BLK_BEGIN)) {
-        op = get_block(tokens_ptr, vars_arr);
+        op = get_block(tokens_ptr, funcs_arr, vars_arr);
 
         if (op == NULL) {
             calc_node_free(expr);
@@ -457,7 +459,7 @@ calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr)
         return _OP(expr, op, OP_IF);
     }
     
-    op = get_operator(tokens_ptr, vars_arr);
+    op = get_operator(tokens_ptr, funcs_arr, vars_arr);
 
     if (op == NULL) {
         calc_node_free(op);
@@ -467,7 +469,7 @@ calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return _OP(expr, _OP(NULL, op, OP_OP), OP_IF);
 }
 
-calc_node_t* get_operator(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_operator(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -479,17 +481,17 @@ calc_node_t* get_operator(const token_t** tokens_ptr, vars_array_t* vars_arr)
         PARSER_LOG("OP: Found operator <%s>\n", _OP_NAME(TOKEN_OP_IF));
         (*tokens_ptr)++;
 
-        return get_if(tokens_ptr, vars_arr);
+        return get_if(tokens_ptr, funcs_arr, vars_arr);
     } else if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_VAR_DECL)) {
         PARSER_LOG("OP: Found operator <%s>\n", _OP_NAME(TOKEN_OP_VAR_DECL));
         (*tokens_ptr)++;
 
-        op = get_declaration(tokens_ptr, vars_arr);
+        op = get_declaration(tokens_ptr, funcs_arr, vars_arr);
     } else if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_RETURN)) {
         PARSER_LOG("OP: Found operator <%s>\n", _OP_NAME(TOKEN_OP_RETURN));
         (*tokens_ptr)++;        
 
-        op = get_return(tokens_ptr, vars_arr);
+        op = get_return(tokens_ptr, funcs_arr, vars_arr);
     } else if (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_IN)) {
         PARSER_LOG("OP: Found operator <%s>\n", _OP_NAME(TOKEN_OP_IN));
         (*tokens_ptr)++;        
@@ -499,9 +501,11 @@ calc_node_t* get_operator(const token_t** tokens_ptr, vars_array_t* vars_arr)
         PARSER_LOG("OP: Found operator <%s>\n", _OP_NAME(TOKEN_OP_OUT));
         (*tokens_ptr)++;        
 
-        op = get_out(tokens_ptr, vars_arr);
-    } else {
-        op = get_assignment(tokens_ptr, vars_arr);
+        op = get_out(tokens_ptr, funcs_arr, vars_arr);
+    } else if (_IS_TOKEN_NAME(*tokens_ptr) && _IS_TOKEN_OP_VAL(*tokens_ptr + 1, TOKEN_OP_OBR)) {
+        op = get_func_call(tokens_ptr, funcs_arr, vars_arr);
+    } else{
+        op = get_assignment(tokens_ptr, funcs_arr, vars_arr);
     }
     
     if (op == NULL) {
@@ -519,7 +523,7 @@ calc_node_t* get_operator(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return NULL;
 }
 
-calc_node_t* get_declaration(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_declaration(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -535,10 +539,10 @@ calc_node_t* get_declaration(const token_t** tokens_ptr, vars_array_t* vars_arr)
         return NULL;
     }
 
-    return get_assignment(tokens_ptr, vars_arr);
+    return get_assignment(tokens_ptr, funcs_arr, vars_arr);
 }
 
-calc_node_t* get_block(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_block(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
@@ -553,7 +557,7 @@ calc_node_t* get_block(const token_t** tokens_ptr, vars_array_t* vars_arr)
 
     calc_node_t* op1 = NULL;
     while (true) {
-        calc_node_t* op2 = get_operator(tokens_ptr, vars_arr);
+        calc_node_t* op2 = get_operator(tokens_ptr, funcs_arr, vars_arr);
         if (op2 == NULL) {
             break;
         }
@@ -575,13 +579,13 @@ calc_node_t* get_block(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return NULL;
 }
 
-calc_node_t* get_return(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_return(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
     assert(vars_arr);
 
-    calc_node_t* expr = get_expression(tokens_ptr, vars_arr);
+    calc_node_t* expr = get_expression(tokens_ptr, funcs_arr, vars_arr);
     if (expr == NULL) {
         return NULL;
     }
@@ -633,8 +637,8 @@ calc_node_t* get_func_decl(const token_t** tokens_ptr, funcs_array_t* funcs_arr)
                 return NULL;
             }
             funcs_arr->funcs[func_idx].params_cnt++;
+            (*tokens_ptr)++;
         }
-        (*tokens_ptr)++;
     } while (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_COMMA));
 
     if (!_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_CBR)) {
@@ -654,7 +658,7 @@ calc_node_t* get_func_decl(const token_t** tokens_ptr, funcs_array_t* funcs_arr)
     calc_node_t* op1 = NULL;
     operation_t last_op = OP_ADD; 
     while (true) {
-        calc_node_t* op2 = get_operator(tokens_ptr, &funcs_arr->funcs[func_idx].local_vars);
+        calc_node_t* op2 = get_operator(tokens_ptr, funcs_arr, &funcs_arr->funcs[func_idx].local_vars);
         if (op2 == NULL) {
             break;
         }
@@ -695,18 +699,76 @@ calc_node_t* get_in(const token_t** tokens_ptr, vars_array_t* vars_arr)
     return _OP(var, NULL, OP_IN);
 }
 
-calc_node_t* get_out(const token_t** tokens_ptr, vars_array_t* vars_arr)
+calc_node_t* get_out(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
 {
     assert(tokens_ptr);
     assert(*tokens_ptr);
     assert(vars_arr);
 
-    calc_node_t* expr = get_expression(tokens_ptr, vars_arr);
+    calc_node_t* expr = get_expression(tokens_ptr, funcs_arr, vars_arr);
     if (expr == NULL) {
         return NULL;
     }
 
     return _OP(expr, NULL, OP_OUT);
+}
+
+calc_node_t* get_func_call(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr)
+{
+    assert(tokens_ptr);
+    assert(*tokens_ptr);
+    assert(funcs_arr);
+    
+    if (!_IS_TOKEN_NAME(*tokens_ptr)) {
+        return NULL;
+    }
+    PARSER_LOG("FUNC_CALL: Found name <%s>\n", (*tokens_ptr)->name_val);
+    ssize_t func_idx = functions_find(funcs_arr, (*tokens_ptr)->name_val);
+
+    if (func_idx < 0) {
+        PARSER_LOG("FUNC_CALL: Error: no previous declaration of function %s\n", (*tokens_ptr)->name_val);
+        return NULL;
+    }
+    (*tokens_ptr)++;
+
+    calc_node_t* name = _VAR(func_idx);
+    if (!_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_OBR)) {
+        calc_node_free(name);
+        return NULL;
+    }
+    PARSER_LOG("FUNC_CALL: Found operator <%s>\n", _OP_NAME(TOKEN_OP_OBR));
+
+    size_t params_cnt = 0;
+    calc_node_t* param1 = NULL;
+    do {
+        (*tokens_ptr)++;
+        calc_node_t* param2 = get_expression(tokens_ptr, funcs_arr, vars_arr);
+        if (param2 == NULL) {
+            break;
+        }
+
+        param1 = _OP(param1, param2, OP_PARAM);
+        params_cnt++;
+    } while (_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_COMMA));
+
+    if (params_cnt == NULL && funcs_arr->funcs[func_idx].params_cnt != 0) {
+        calc_node_free(name);
+        return NULL;
+    }
+
+    if (params_cnt != funcs_arr->funcs[func_idx].params_cnt) {
+        calc_node_free(name);
+        calc_node_free(param1);
+        return NULL;
+    }
+
+    if (!_IS_TOKEN_OP_VAL(*tokens_ptr, TOKEN_OP_CBR)) {
+        return NULL;
+    }
+    PARSER_LOG("FUNC_CALL: Found operator <%s>\n", _OP_NAME(TOKEN_OP_CBR));
+    (*tokens_ptr)++; 
+
+    return _OP(name, param1, OP_CALL);
 }
 
 void syntaxis_error(const char* expected)

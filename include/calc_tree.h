@@ -30,6 +30,8 @@ typedef enum {
     OP_DECL,
     OP_IN,
     OP_OUT,
+    OP_CALL,
+    OP_PARAM,
     OP_UNKNOWN,
 } operation_t;
 
@@ -71,6 +73,8 @@ const operation_struct_t operations[] = {
     {"DECL", OP_DECL, true},
     {"in", OP_IN, true},
     {"out", OP_OUT, true},
+    {"CALL", OP_CALL, true},
+    {"PARAM", OP_PARAM, true}
 };
 
 calc_node_t* calc_node_create_op_node(calc_node_t* left, calc_node_t* right, operation_t value);

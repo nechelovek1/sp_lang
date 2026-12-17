@@ -12,6 +12,8 @@
 #define PARSER_LOG(...)
 #endif
 
+#define ERROR_PTR (void*) 0xBAD
+
 typedef enum {
     TOKEN_NUM,
     TOKEN_NAME,
@@ -100,20 +102,21 @@ void skip_spaces(const char** str);
 void tokens_dump(const tokens_array_t* arr);
 void tokens_free(tokens_array_t* arr);
 calc_node_t* get_g(const token_t* tokens, funcs_array_t* funcs_arr);
-calc_node_t* get_expression(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_term(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_p(const token_t** tokens_ptr, vars_array_t* vars_arr);
+calc_node_t* get_expression(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_term(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_p(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
 calc_node_t* get_number(const token_t** tokens_ptr);
 calc_node_t* get_variable(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_assignment(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_if(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_operator(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_declaration(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_block(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_return(const token_t** tokens_ptr, vars_array_t* vars_arr);
+calc_node_t* get_assignment(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_if(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_operator(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_declaration(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_block(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_return(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
 calc_node_t* get_func_decl(const token_t** tokens_ptr, funcs_array_t* funcs_arr);
 calc_node_t* get_in(const token_t** tokens_ptr, vars_array_t* vars_arr);
-calc_node_t* get_out(const token_t** tokens_ptr, vars_array_t* vars_arr);
+calc_node_t* get_out(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
+calc_node_t* get_func_call(const token_t** tokens_ptr, funcs_array_t* funcs_arr, vars_array_t* vars_arr);
 
 void syntaxis_error(const char* expected);
 

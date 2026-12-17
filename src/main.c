@@ -57,7 +57,7 @@ int main(int argc, const char* argv[])
     calc_tree_dump_graph(root, &funcs);
 
     unsigned int if_num = 0;
-    compile_decl(output_file, root, &funcs, &if_num);
+    //compile_decl(output_file, root, &funcs, &if_num);
     fclose(output_file);
 
     tokens_free(&tokens_arr);
