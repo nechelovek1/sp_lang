@@ -56,8 +56,11 @@ int main(int argc, const char* argv[])
 
     calc_tree_dump_graph(root, &funcs);
 
+    compile_ctx_t ctx = (compile_ctx_t) {&funcs};
+
     unsigned int if_num = 0;
     //compile_decl(output_file, root, &funcs, &if_num);
+    compile_program(output_file, root, &ctx);
     fclose(output_file);
 
     tokens_free(&tokens_arr);

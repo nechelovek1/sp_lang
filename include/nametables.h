@@ -32,9 +32,9 @@ ssize_t find_variable(vars_array_t* vars, const char* name);
 ssize_t add_variable(vars_array_t* arr, const char* name);
 void variables_free(vars_array_t* vars);
 
-int functions_create(funcs_array_t* vars, size_t init_capacity);
-ssize_t functions_find(funcs_array_t* vars, const char* name);
+int functions_create(funcs_array_t* arr, size_t init_capacity);
+ssize_t functions_find(funcs_array_t* arr, const char* name);
 ssize_t functions_add(funcs_array_t* arr, const char* name);
-void functions_free(funcs_array_t* vars);
+void functions_free(funcs_array_t* arr);
 
 #endif
